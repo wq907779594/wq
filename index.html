@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🎰 大乐透智能优化 - 完整版</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Microsoft YaHei', sans-serif; }
+        body { background: linear-gradient(135deg, #6a11cb 0%, #2575fc 100%); min-height: 100vh; padding: 20px; }
+        .container { max-width: 800px; margin: auto; background: rgba(255,255,255,0.95); border-radius: 20px; padding: 30px; box-shadow: 0 20px 40px rgba(0,0,0,0.2); }
+        .header { text-align: center; margin-bottom: 30px; padding-bottom: 20px; border-bottom: 3px solid #f0f0f0; }
+        .logo { font-size: 36px; color: #ff6b6b; margin-bottom: 10px; }
+        .subtitle { color: #666; font-size: 18px; margin-bottom: 10px; }
+        .algorithms { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px; margin-bottom: 25px; }
+        .btn { padding: 15px; border: none; border-radius: 12px; font-size: 16px; font-weight: bold; cursor: pointer; transition: all 0.3s; color: white; text-align: center; }
+        .btn:hover { transform: translateY(-3px); box-shadow: 0 8px 15px rgba(0,0,0,0.2); }
+        .btn-random { background: linear-gradient(135deg, #4CAF50, #2E7D32); }
+        .btn-hot { background: linear-gradient(135deg, #FF5722, #D84315); }
+        .btn-cold { background: linear-gradient(135deg, #2196F3, #0D47A1); }
+        .btn-balanced { background: linear-gradient(135deg, #9C27B0, #4A148C); }
+        .numbers { background: white; padding: 25px; border-radius: 15px; margin: 25px 0; border: 2px solid #e0e0e0; text-align: center; }
+        .ball { display: inline-block; width: 55px; height: 55px; line-height: 55px; margin: 8px; border-radius: 50%; font-size: 22px; font-weight: bold; color: white; box-shadow: 0 5px 10px rgba(0,0,0,0.2); }
+        .front-ball { background: linear-gradient(135deg, #FF6B6B, #FF8E8E); }
+        .back-ball { background: linear-gradient(135deg, #4ECDC4, #44A08D); }
+        .features { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 15px; margin-top: 25px; }
+        .feature { background: #f8f9fa; padding: 15px; border-radius: 10px; border-left: 4px solid #2575fc; }
+        .feature-title { color: #2575fc; font-weight: bold; margin-bottom: 5px; }
+        .feature-value { font-size: 24px; color: #333; }
+        .warning { background: #fff3cd; border: 1px solid #ffeaa7; color: #856404; padding: 15px; border-radius: 10px; margin: 20px 0; text-align: center; }
+        .footer { text-align: center; margin-top: 30px; color: #666; font-size: 14px; }
+        @media (max-width: 600px) { .algorithms { grid-template-columns: 1fr; } .container { padding: 20px; } }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <div class="logo">🎰 大乐透智能优化</div>
+            <div class="subtitle">基于智能算法的彩票分析系统</div>
+        </div>
+        
+        <div class="warning">
+            ⚠️ 温馨提示：彩票有风险，投注需谨慎。本软件仅供分析参考，不保证中奖。
+        </div>
+        
+        <div class="algorithms">
+            <button class="btn btn-random" onclick="generateNumbers('random')">🎲 随机选号</button>
+            <button class="btn btn-hot" onclick="generateNumbers('hot')">🔥 热门号码</button>
+            <button class="btn btn-cold" onclick="generateNumbers('cold')">❄️ 冷门号码</button>
+            <button class="btn btn-balanced" onclick="generateNumbers('balanced')">⚖️ 智能平衡</button>
+        </div>
+        
+        <div class="numbers" id="numbersDisplay">
+            <h3>推荐号码</h3>
+            <div id="frontNumbers">点击上方按钮生成</div>
+            <div id="backNumbers">点击上方按钮生成</div>
+            <div id="algorithmType" style="margin-top: 15px; color: #666; font-style: italic;"></div>
+        </div>
+        
+        <div class="features" id="features">
+            <div class="feature">
+                <div class="feature-title">前区总和</div>
+                <div class="feature-value" id="frontSum">-</div>
+            </div>
+            <div class="feature">
+                <div class="feature-title">后区总和</div>
+                <div class="feature-value" id="backSum">1</div>
+            </div>
+            <div class="feature">
+                <div class="feature-title">奇偶比例</div>
+                <div class="feature-value" id="parityRatio">1</div>
+            </div>
+            <div class="feature">
+                <div class="feature-title">大小比例</div>
+                <div class="feature-value" id="sizeRatio">1</div>
+            </div>
+        </div>
+        
+        <div class="footer">
+            <p>© 2024 大乐透智能优化 | 版本 1.0.0</p>
+            <p>免责声明：本软件仅供参考，理性购彩，量力而行。</p>
+        </div>
+    </div>
+
+    <script>
+        // 大乐透算法库
+        class DaletouAlgorithm {
+            constructor() {
+                this.frontRange = { min: 1, max: 35, count: 5 };
+                this.backRange = { min: 1, max: 12, count: 2 };
+                this.history = this.mockHistory();
+            }
+            
+            mockHistory() {
+                return [
+                    { front: [3,12,19,25,31], back: [5,9] },
+                    { front: [7,15,22,28,34], back: [2,8] },
+                    { front: [2,11,18,26,33], back: [3,7] },
+                    { front: [5,14,21,29,35], back: [4,11] },
+                    { front: [8,16,23,27,32], back: [1,6] }
+                ];
+            }
+            
+            generateRandom() {
+                return {
+                    front: this.getUniqueNumbers(this.frontRange.min, this.frontRange.max, this.frontRange.count),
+                    back: this.getUniqueNumbers(this.backRange.min, this.backRange.max, this.backRange.count),
+                    type: 'random'
+                };
+            }
+            
+            generateHot() {
+                // 模拟热门号码（实际应基于历史频率）
+                const front = [7, 12, 19, 25, 31]; // 常见热门号
+                const back = [5, 8]; // 常见热门后区
+                return { front, back, type: 'hot' };
+            }
+            
+            generateCold() {
+                // 模拟冷门号码
+                const front = [1, 4, 17, 28, 35]; // 较少出现
+                const back = [2, 11]; // 较少出现
+                return { front, back, type: 'cold' };
+            }
+            
+            generateBalanced() {
+                // 智能平衡：奇偶平衡、大小平衡
+                let front = [];
+                let attempts = 0;
+                
+                while (front.length < 5 && attempts < 100) {
+                    let num = Math.floor(Math.random() * 35) + 1;
+                    if (!front.includes(num)) {
+                        // 检查奇偶平衡
+                        const oddCount = front.filter(n => n % 2 === 1).length;
+                        const targetOdd = front.length < 3 ? 2 : 3;
+                        
+                        if (front.length < 5) {
+                            if (oddCount < targetOdd && num % 2 === 1) front.push(num);
+                            else if (oddCount >= targetOdd && num % 2 === 0) front.push(num);
+                        }
+                    }
+                    attempts++;
+                }
+                
+                // 如果没填满，补全
+                while (front.length < 5) {
+                    let num = Math.floor(Math.random() * 35) + 1;
+                    if (!front.includes(num)) front.push(num);
+                }
+                
+                front.sort((a,b) => a-b);
+                
+                // 后区
+                let back = [];
+                while (back.length < 2) {
+                    let num = Math.floor(Math.random() * 12) + 1;
+                    if (!back.includes(num)) back.push(num);
+                }
+                back.sort((a,b) => a-b);
+                
+                return { front, back, type: 'balanced' };
+            }
+            
+            getUniqueNumbers(min, max, count) {
+                const numbers = new Set();
+                while (numbers.size < count) {
+                    numbers.add(Math.floor(Math.random() * (max - min + 1)) + min);
+                }
+                return Array.from(numbers).sort((a,b) => a-b);
+            }
+            
+            calculateFeatures(front, back) {
+                const frontSum = front.reduce((a,b) => a + b, 0);
+                const backSum = back.reduce((a,b) => a + b, 0);
+                const frontOdd = front.filter(n => n % 2 === 1).length;
+                const frontBig = front.filter(n => n > 17).length;
+                
+                return {
+                    frontSum, backSum,
+                    parityRatio: `${frontOdd}/${front.length - frontOdd}`,
+                    sizeRatio: `${frontBig}/${front.length - frontBig}`
+                };
+            }
+        }
+        
+        // 应用逻辑
+        const algorithm = new DaletouAlgorithm();
+        let currentNumbers = null;
+        
+        function generateNumbers(type) {
+            let result;
+            switch(type) {
+                case 'random': result = algorithm.generateRandom(); break;
+                case 'hot': result = algorithm.generateHot(); break;
+                case 'cold': result = algorithm.generateCold(); break;
+                case 'balanced': result = algorithm.generateBalanced(); break;
+                default: result = algorithm.generateRandom();
+            }
+            
+            currentNumbers = result;
+            displayNumbers(result);
+            updateFeatures(result);
+        }
+        
+        function displayNumbers(result) {
+            const frontHtml = result.front.map(n => 
+                `<span class="ball front-ball">${n.toString().padStart(2,'0')}</span>`
+            ).join('');
+            
+            const backHtml = result.back.map(n => 
+                `<span class="ball back-ball">${n.toString().padStart(2,'0')}</span>`
+            ).join('');
+            
+            document.getElementById('frontNumbers').innerHTML = `<strong>前区：</strong> ${frontHtml}`;
+            document.getElementById('backNumbers').innerHTML = `<strong>后区：</strong> ${backHtml}`;
+            
+            const typeNames = {
+                random: '随机选号', hot: '热门号码', 
+                cold: '冷门号码', balanced: '智能平衡'
+            };
+            document.getElementById('algorithmType').textContent = `算法：${typeNames[result.type]}`;
+        }
+        
+        function updateFeatures(result) {
+            const features = algorithm.calculateFeatures(result.front, result.back);
+            document.getElementById('frontSum').textContent = features.frontSum;
+            document.getElementById('backSum').textContent = features.backSum;
+            document.getElementById('parityRatio').textContent = features.parityRatio;
+            document.getElementById('sizeRatio').textContent = features.sizeRatio;
+        }
+        
+        // 初始生成
+        generateNumbers('balanced');
+        
+        // 添加复制功能
+        function copyNumbers() {
+            if (!currentNumbers) return;
+            const text = `前区: ${currentNumbers.front.join(', ')} | 后区: ${currentNumbers.back.join(', ')}`;
+            navigator.clipboard.writeText(text).然后(() => {
+                alert('号码已复制到剪贴板！');
+            });
+        }
+        
+        // 添加导出功能
+        function exportNumbers() {
+            if (!currentNumbers) return;
+            const data = {
+                生成时间: 新的 日期().功能 功能 功能 功能 功能 功能 功能 功能 功能 功能 功能 功能 功能 功能 功能 功能 功能 功能 功能 功能 功能 功能 功能 功能 功能 功能 功能 功能 功能 功能 功能 功能 功能 功能 功能 功能 功能 功能 功能 功能 功能 功能 功能 功能 功能 功能 功能 功能 功能 功能 功能 功能 功能 功能 功能 功能 功能 功能 功能 功能 功能 功能 功能 功能 功能 功能 功能 功能 功能 功能 功能 功能 功能 功能 功能 功能 功能 功能 功能 功能 功能 功能 功能 功能 功能 功能 功能 功能 功能 功能 功能 功能 功能 功能 功能 功能 功能 功能 功能 功能 功能 功能 功能 功能 功能 功能 功能 功能 功能 功能 功能 功能 功能 功能 功能 功能 功能 功能 功能 功能 功能 功能 功能 功能 功能 功能 功能 功能 功能 功能 功能 功能 功能 功能 功能 功能 功能 功能 功能 功能 功能 功能 功能 功能 功能 功能 功能 功能 功能 功能 功能 功能 功能 功能 功能 功能 功能 功能 功能 功能 功能 功能 功能 功能 功能 功能 功能 功能 功能 功能 功能 功能 功能 功能 功能 功能 功能 功能 功能 功能 功能 功能 功能 功能 功能 功能 功能 功能 功能 功能 功能 功能 功能 功能 功能 功能 功能 功能 功能 功能 功能 功能 功能 功能 功能 功能 功能 功能 功能 功能 功能 功能 功能 功能 功能 功能 功能 功能 功能 功能 功能 功能 功能 功能 功能 功能 功能 功能 功能 功能 功能 功能 功能 功能 功能 功能 功能 功能 功能 功能 功能 功能 功能 功能 功能 功能 功能 功能 function toLocaleString() { [native code] }() { [native code] }() { [native code] }() { [native code] }() { [native code] }() { [native code] }() { [native code] }() { [native code] }() { [native code] }() { [native code] }() { [native code] }() { [native code] }() { [native code] }() { [native code] }() { [native code] }() { [native code] }() { [native code] }() { [native code] }() { [native code] }() { [native code] }() { [native code] }() { [native code] }() { [native code] }() { [native code] }() { [native code] }() { [native code] }() { [native code] }() { [native code] }() { [native code] }() { [native code] }() { [native code] }() { [native code] }() { [native code] }() { [native code] }() { [native code] }() { [native code] }() { [native code] }() { [native code] }() { [native code] }() { [native code] }() { [native code] }() { [native code] }() { [native code] }() { [native code] }() { [native code] }() { [native code] }() { [native code] }() { [native code] }() { [native code] }() { [native code] }() { [native code] }() { [native code] }() { [native code] }() { [native code] }() { [native code] }() { [native code] }() { [native code] }() { [native code] }() { [native code] }() { [native code] }() { [native code] }() { [native code] }() { [native code] }() { [native code] }() { [native code] }() { [native code] }() { [native code] }() { [native code] }() { [native code] }() { [native code] }() { [native code] }() { [native code] }() { [native code] }() { [native code] }() { [native code] }() { [native code] }() { [native code] }() { [native code] }() { [native code] }() { [native code] }() { [native code] }() { [native code] }() { [native code] }() { [native code] }() { [native code] }() { [native code] }() { [native code] }() { [native code] }() { [native code] }() { [native code] }() { [native code] }() { [native code] }() { [native code] }() { [native code] }() { [native code] }() { [native code] }() { [native code] }() { [native code] }() { [native code] }() { [native code] }() { [native code] }() { [native code] }() { [native code] }() { [native code] }() { [native code] }() { [native code] }() { [native code] }() { [native code] }() { [native code] }() { [native code] }() { [native code] }() { [native code] }() { [native code] }() { [native code] }() { [native code] }() { [native code] }() { [native code] }() { [native code] }() { [native code] }() { [native code] }() { [native code] }() { [native code] }() { [native code] }() { [native code] }() { [native code] }() { [native code] }() { [native code] }() { [native code] }() { [native code] }() { [native code] }() { [native code] }() { [native code] }() { [native code] }() { [native code] }() { [native code] }() { [native code] }() { [native code] }() { [native code] }() { [native code] }() { [native code] }() { [native code] }() { [native code] }() { [native code] }() { [native code] }() { [native code] }() { [native code] }() { [native code] }() { [native code] }() { [native code] }() { [native code] }() { [native code] }() { [native code] }() { [native code] }() { [native code] }() { [native code] }() { [native code] }() { [native code] }() { [native code] }() { [native code] }() { [native code] }() { [native code] }() { [native code] }() { [native code] }() { [native code] }() { [native code] }() { [native code] }() { [native code] }() { [native code] }() { [native code] }() { [native code] }() { [native code] }() { [native code] }() { [native code] }() { [native code] }() { [native code] }() { [native code] }() { [native code] }() { [native code] }() { [native code] }() { [native code] }() { [native code] }() { [native code] }() { [native code] }() { [native code] }() { [native code] }() { [native code] }() { [native code] }() { [native code] }() { [native code] }() { [native code] }() { [native code] }() { [native code] }() { [native code] }() { [native code] }() { [native code] }() { [native code] }() { [native code] }() { [native code] }() { [native code] }() { [native code] }() { [native code] }() { [native code] }() { [native code] }() { [native code] }() { [native code] }() { [native code] }() { [native code] }() { [native code] }() { [native code] }() { [native code] }() { [native code] }() { [native code] }() { [native code] }() { [native code] }() { [native code] }() { [native code] }() { [native code] }() { [native code] }() { [native code] }() { [native code] }() { [native code] }() { [native code] }() { [native code] }() { [native code] }() { [native code] }() { [native code] }() { [native code] }() { [native code] }() { [native code] }() { [native code] }() { [native code] }() { [native code] }() { [native code] }() { [native code] }() { [native code] }() { [native code] }() { [native code] }() { [native code] }() { [native code] }() { [native code] }() { [native code] }() { [native code] }() { [native code] }() { [native code] }() { [native code] }() { [native code] }() { [native code] }() { [native code] }() { [native code] }(),
+                算法类型: currentNumbers.type === 'random' ? '随机选号' : 
+                         currentNumbers.type === 'hot' ? '热门号码' :
+                         currentNumbers.type === 'cold' ? '冷门号码' : '智能平衡',
+                前区号码: currentNumbers.front,
+                后区号码: currentNumbers.返回,
+</身体>特征分析：算法。calculateFeatures>当前数字。前面，currentNumbers。返回)特征分析：算法.calculateFeature(currentNumbers.front，currentNumbers.back)/身体>特征分析：算法。calculateFeatures>当前数字。前面，currentNumbers。返回)特征分析：算法.calculateFeature(currentNumbers.front，currentNumbers.返回)
+};
+            
+            const斑点=新的 斑点([JSON.使字符串化(数据, null, 2)], { type: 'application/json' });
+            ConstURL=URL.createObjectURL(斑点);
+            Const一个=文件.createElement('a');
+            一个.href=URL;
+            一个.下载=`大乐透推荐_${新的 日期().toISOString().slice(0，10)}.json'；
+文件.身体.appendChild(一个)；
+一个.点击();
+文件.身体.removeChild(一个)；
+URL.revokeObjectURL(URL)；
+}
+        
+        // 添加功能按钮
+文件.addEventListener('DOMContentLoaded'，功能(){
+ConstnumbersDiv=文件.getElementById('数字显示')；
+ConstbuttonHtml='
+<div风格="上边距：20px；显示：弯曲；间距：10px；对齐内容：居中；">
+<按钮onClick="copyNumbers()"风格="padding:10px20px；背景：#17a2b8；颜色：白色；边框：无；边框半径：8px；光标：指针；">
+📋   复制号码
+</button>
+<按钮onClick="exportNumbers()"风格="padding:10px20px；背景：#28a745；颜色：白色；边框：无；边框半径：8px；光标：指针；">
+                        💾导出数据
+</button>
+</div>
+`;
+numbersDiv.insertAdjacentHTML('结束前'，buttonHtml)；
+});
+    
+</身体>
+</超文本标记语言>/超文本标记语言>
